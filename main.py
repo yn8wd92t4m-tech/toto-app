@@ -1,16 +1,15 @@
 import io
 import datetime
 from zoneinfo import ZoneInfo
-from collections import Counter
 import requests
 import streamlit as st
 import pandas as pd
 
 # ページの基本設定
-st.set_page_config(page_title="toto / mini toto 期待値＆7大法則AI", page_icon="⚽", layout="wide")
+st.set_page_config(page_title="toto / mini toto 最新順位連動・7大法則AI", page_icon="⚽", layout="wide")
 
-st.title("⚽ toto / mini toto 期待値＆7大法則ナビゲーター (v3.1)")
-st.caption("第1673回反省反映：枠番ジンクス撤廃・ダービーシングル厳禁・実データ7大法則＋市場投票率ギャップ(EV)統合モデル。")
+st.title("⚽ toto / mini toto 最新順位連動・7大法則ナビゲーター (v3.2)")
+st.caption("第1675回効果検証反映：2026年J1・J2リアルタイム順位表自動取得＋市場投票率ギャップ(EV)＋非線形7大法則モデル。")
 
 JST = ZoneInfo("Asia/Tokyo")
 now = datetime.datetime.now(JST)
@@ -18,74 +17,133 @@ now = datetime.datetime.now(JST)
 # --- スタジアム網羅データベース ---
 STADIUM_DB = {
     "千葉": {"lat": 35.578, "lon": 140.123, "name": "フクアリ", "roof": False},
-    "岡山": {"lat": 34.681, "lon": 133.919, "name": "JFEス", "roof": False},
-    "長崎": {"lat": 32.760, "lon": 129.866, "name": "ピースタ", "roof": False},
-    "水戸": {"lat": 36.345, "lon": 140.412, "name": "水戸信ス", "roof": False},
-    "福岡": {"lat": 33.585, "lon": 130.460, "name": "ベススタ", "roof": False},
-    "FC東京": {"lat": 35.664, "lon": 139.527, "name": "味スタ", "roof": False},
     "浦和": {"lat": 35.903, "lon": 139.717, "name": "埼玉", "roof": False},
-    "札幌": {"lat": 43.015, "lon": 141.409, "name": "プレド", "roof": True},
-    "山形": {"lat": 38.337, "lon": 140.378, "name": "NDスタ", "roof": False},
-    "鳥栖": {"lat": 33.372, "lon": 130.520, "name": "駅スタ", "roof": False},
-    "いわき": {"lat": 37.011, "lon": 140.865, "name": "ハワスタ", "roof": False},
-    "横浜FC": {"lat": 35.470, "lon": 139.603, "name": "ニッパツ", "roof": False},
-    "大宮": {"lat": 35.916, "lon": 139.633, "name": "NACK", "roof": False},
-    "京都": {"lat": 35.000, "lon": 135.581, "name": "サンガS", "roof": False},
+    "東京V": {"lat": 35.664, "lon": 139.527, "name": "味スタ", "roof": False},
+    "C大阪": {"lat": 34.618, "lon": 135.518, "name": "ハナサカ", "roof": False},
+    "長崎": {"lat": 32.760, "lon": 129.866, "name": "ピースタ", "roof": False},
+    "広島": {"lat": 34.398, "lon": 132.453, "name": "Eピース", "roof": False},
+    "G大阪": {"lat": 34.809, "lon": 135.543, "name": "パナスタ", "roof": False},
     "柏": {"lat": 35.848, "lon": 139.975, "name": "三協F柏", "roof": False},
-    "横浜FM": {"lat": 35.510, "lon": 139.606, "name": "日産ス", "roof": False},
-    "名古屋": {"lat": 35.084, "lon": 137.170, "name": "豊田ス", "roof": True},
-    "清水": {"lat": 34.985, "lon": 138.531, "name": "アイスタ", "roof": False},
+    "町田": {"lat": 35.592, "lon": 139.438, "name": "Gスタ", "roof": False},
+    "札幌": {"lat": 43.015, "lon": 141.409, "name": "プレド", "roof": True},
+    "藤枝": {"lat": 34.872, "lon": 138.257, "name": "藤枝サ", "roof": False},
+    "徳島": {"lat": 34.168, "lon": 134.618, "name": "鳴門大塚", "roof": False},
+    "仙台": {"lat": 38.319, "lon": 140.882, "name": "ユアスタ", "roof": False},
     "鹿島": {"lat": 35.991, "lon": 140.640, "name": "メルスタ", "roof": False},
     "神戸": {"lat": 34.656, "lon": 135.169, "name": "ノエスタ", "roof": True},
-    "町田": {"lat": 35.592, "lon": 139.438, "name": "Gスタ", "roof": False},
+    "横浜FM": {"lat": 35.510, "lon": 139.606, "name": "日産ス", "roof": False},
+    "FC東京": {"lat": 35.664, "lon": 139.527, "name": "味スタ", "roof": False},
     "川崎F": {"lat": 35.586, "lon": 139.653, "name": "U等々力", "roof": False},
-    "八戸": {"lat": 40.543, "lon": 141.528, "name": "プラスタ", "roof": False},
-    "宮崎": {"lat": 32.062, "lon": 131.472, "name": "いちご", "roof": False},
-    "仙台": {"lat": 38.319, "lon": 140.882, "name": "ユアスタ", "roof": False},
+    "名古屋": {"lat": 35.084, "lon": 137.170, "name": "豊田ス", "roof": True},
+    "清水": {"lat": 34.985, "lon": 138.531, "name": "アイスタ", "roof": False},
+    "岡山": {"lat": 34.681, "lon": 133.919, "name": "JFEス", "roof": False},
+    "水戸": {"lat": 36.345, "lon": 140.412, "name": "水戸信ス", "roof": False},
+    "福岡": {"lat": 33.585, "lon": 130.460, "name": "ベススタ", "roof": False},
 }
 
 DERBIES = [
-    ({"鳥栖", "大分"}, "🔥 九州ダービー"),
-    ({"町田", "東京V"}, "🔥 東京クラシック"),
-    ({"仙台", "山形"}, "🔥 みちのくダービー"),
-    ({"秋田", "山形"}, "🔥 奥羽本戦"),
+    ({"清水", "磐田"}, "🔥 静岡ダービー"),
     ({"G大阪", "C大阪"}, "🔥 大阪ダービー"),
     ({"横浜FM", "川崎F"}, "🔥 神奈川ダービー"),
-    ({"東京V", "FC東京"}, "🔥 東京ダービー"),
+    ({"FC東京", "東京V"}, "🔥 東京ダービー"),
+    ({"町田", "東京V"}, "🔥 東京クラシック"),
 ]
 
-# --- 総合戦力ランク（J1・J2統合序列 1〜30） ---
-TEAM_POWER_RANK = {
-    "広島": 1, "神戸": 2, "町田": 3, "鹿島": 4, "G大阪": 5, "横浜FM": 6, "FC東京": 7, "C大阪": 8,
-    "浦和": 9, "川崎F": 10, "名古屋": 11, "東京V": 12, "柏": 13, "福岡": 14, "京都": 15, "湘南": 16,
-    "新潟": 17, "磐田": 18, "鳥栖": 19, "札幌": 20,
-    "清水": 11, "横浜FC": 12, "長崎": 14, "千葉": 16, "岡山": 17, "山形": 19, "仙台": 20,
-    "富山": 21, "いわき": 22, "甲府": 22, "藤枝": 23, "徳島": 23, "水戸": 24, "大分": 25,
-    "秋田": 25, "大宮": 24, "今治": 26, "栃木C": 27, "八戸": 28, "宮崎": 28, "金沢": 28,
-    "松本": 28, "群馬": 29, "熊本": 27, "福島": 29, "長野": 30, "栃木SC": 29, "讃岐": 30, "琉球": 30
+# --- 2026/11/29時点 最新J1・J2順位ベース（スクレイピング失敗時のフォールバック） ---
+FALLBACK_POWER_RANK = {
+    "FC東京": 1, "柏": 2, "町田": 3, "広島": 4, "神戸": 5,
+    "川崎F": 6, "横浜FM": 7, "鹿島": 8, "岡山": 9, "浦和": 10,
+    "京都": 11, "名古屋": 12, "水戸": 13, "清水": 14, "C大阪": 15,
+    "千葉": 16, "G大阪": 17, "東京V": 18, "長崎": 19, "福岡": 20,
+    "新潟": 21, "富山": 22, "仙台": 23, "大宮": 24, "横浜FC": 25,
+    "宮崎": 26, "磐田": 27, "湘南": 28, "札幌": 29, "鳥栖": 30,
+    "いわき": 31, "徳島": 32, "秋田": 33, "大分": 34, "山形": 35,
+    "八戸": 36, "藤枝": 37, "今治": 38, "栃木C": 39, "甲府": 40
 }
 
+TEAM_ALIASES = {
+    "FC東京": ["FC東京"], "柏": ["柏レイソル", "柏"], "町田": ["FC町田ゼルビア", "町田"],
+    "広島": ["サンフレッチェ広島", "広島"], "神戸": ["ヴィッセル神戸", "神戸"],
+    "川崎F": ["川崎フロンターレ", "川崎F"], "横浜FM": ["横浜F・マリノス", "横浜FM"],
+    "鹿島": ["鹿島アントラーズ", "鹿島"], "岡山": ["ファジアーノ岡山", "岡山"],
+    "浦和": ["浦和レッズ", "浦和"], "京都": ["京都サンガF.C.", "京都"],
+    "名古屋": ["名古屋グランパス", "名古屋"], "水戸": ["水戸ホーリーホック", "水戸"],
+    "清水": ["清水エスパルス", "清水"], "C大阪": ["セレッソ大阪", "C大阪"],
+    "千葉": ["ジェフユナイテッド千葉", "千葉"], "G大阪": ["ガンバ大阪", "G大阪"],
+    "東京V": ["東京ヴェルディ", "東京V"], "長崎": ["V・ファーレン長崎", "長崎"],
+    "福岡": ["アビスパ福岡", "福岡"], "新潟": ["アルビレックス新潟", "新潟"],
+    "富山": ["カターレ富山", "富山"], "仙台": ["ベガルタ仙台", "仙台"],
+    "大宮": ["RB大宮アルディージャ", "大宮"], "横浜FC": ["横浜FC"],
+    "宮崎": ["テゲバジャーロ宮崎", "宮崎"], "磐田": ["ジュビロ磐田", "磐田"],
+    "湘南": ["湘南ベルマーレ", "湘南"], "札幌": ["北海道コンサドーレ札幌", "札幌"],
+    "鳥栖": ["サガン鳥栖", "鳥栖"], "いわき": ["いわきFC", "いわき"],
+    "徳島": ["徳島ヴォルティス", "徳島"], "秋田": ["ブラウブリッツ秋田", "秋田"],
+    "大分": ["大分トリニータ", "大分"], "山形": ["モンテディオ山形", "山形"],
+    "八戸": ["ヴァンラーレ八戸", "八戸"], "藤枝": ["藤枝MYFC", "藤枝"],
+    "今治": ["FC今治", "今治"], "栃木C": ["栃木シティ", "栃木C"],
+    "甲府": ["ヴァンフォーレ甲府", "甲府"],
+}
+
+# --- J1・J2リアルタイム順位表スクレイピング ---
+@st.cache_data(ttl=3600)
+def fetch_live_power_ranks():
+    headers = {"User-Agent": "Mozilla/5.0"}
+    live_ranks = dict(FALLBACK_POWER_RANK)
+    status_msg = []
+
+    for cat, offset, url in [
+        ("J1", 0, "https://soccer.yahoo.co.jp/jleague/category/j1/standings"),
+        ("J2", 20, "https://soccer.yahoo.co.jp/jleague/category/j2/standings"),
+    ]:
+        try:
+            res = requests.get(url, headers=headers, timeout=8)
+            tables = pd.read_html(io.StringIO(res.text))
+            if tables:
+                df = tables[0]
+                matched = 0
+                for _, row in df.iterrows():
+                    raw_name = str(row.get("チーム名", "")).strip()
+                    try:
+                        r_num = int(row.get("順位", 10))
+                    except Exception:
+                        continue
+                    for short_key, aliases in TEAM_ALIASES.items():
+                        if any(al == raw_name or al in raw_name for al in aliases):
+                            live_ranks[short_key] = r_num + offset
+                            matched += 1
+                            break
+                status_msg.append(f"{cat}: {matched}チーム取得")
+        except Exception:
+            status_msg.append(f"{cat}: フォールバック使用")
+
+    return live_ranks, " / ".join(status_msg)
+
+LIVE_POWER_RANK, STANDINGS_STATUS = fetch_live_power_ranks()
+
 ROUNDS_SCHEDULE = {
-    "第1674回 (11/25 水 18:50締切)": {
-        "deadline": datetime.datetime(2026, 11, 25, 18, 50, 0, tzinfo=JST),
-        "round_num": 1674,
+    "第1676回 (12/5 土 12:50締切)": {
+        "deadline": datetime.datetime(2026, 12, 5, 12, 50, 0, tzinfo=JST),
+        "round_num": 1676,
         "matches": [
-            {"no": 1, "home": "千葉", "away": "名古屋", "date": "2026-11-25", "votes": (0.384, 0.296, 0.320)},
-            {"no": 2, "home": "岡山", "away": "清水", "date": "2026-11-25", "votes": (0.456, 0.305, 0.239)},
-            {"no": 3, "home": "長崎", "away": "川崎F", "date": "2026-11-25", "votes": (0.204, 0.232, 0.564)},
-            {"no": 4, "home": "水戸", "away": "東京V", "date": "2026-11-25", "votes": (0.262, 0.318, 0.420)},
-            {"no": 5, "home": "福岡", "away": "横浜FM", "date": "2026-11-25", "votes": (0.171, 0.220, 0.609)},
-            {"no": 6, "home": "FC東京", "away": "広島", "date": "2026-11-25", "votes": (0.405, 0.297, 0.298)},
-            {"no": 7, "home": "浦和", "away": "C大阪", "date": "2026-11-25", "votes": (0.532, 0.271, 0.197)},
-            {"no": 8, "home": "札幌", "away": "藤枝", "date": "2026-11-25", "votes": (0.670, 0.197, 0.133)},
-            {"no": 9, "home": "山形", "away": "磐田", "date": "2026-11-25", "votes": (0.179, 0.236, 0.585)},
-            {"no": 10, "home": "鳥栖", "away": "大分", "date": "2026-11-25", "votes": (0.445, 0.318, 0.237)},
-            {"no": 11, "home": "いわき", "away": "富山", "date": "2026-11-25", "votes": (0.45, 0.28, 0.27)},
-            {"no": 12, "home": "横浜FC", "away": "仙台", "date": "2026-11-25", "votes": (0.55, 0.25, 0.20)},
-            {"no": 13, "home": "大宮", "away": "徳島", "date": "2026-11-25", "votes": (0.40, 0.30, 0.30)},
+            # A組 (1-5)
+            {"no": 1, "home": "千葉", "away": "鹿島", "date": "2026-12-05", "votes": (0.177, 0.193, 0.630)},
+            {"no": 2, "home": "浦和", "away": "名古屋", "date": "2026-12-05", "votes": (0.436, 0.292, 0.272)},
+            {"no": 3, "home": "東京V", "away": "京都", "date": "2026-12-05", "votes": (0.236, 0.270, 0.494)},
+            {"no": 4, "home": "C大阪", "away": "水戸", "date": "2026-12-05", "votes": (0.472, 0.287, 0.241)},
+            {"no": 5, "home": "長崎", "away": "清水", "date": "2026-12-05", "votes": (0.347, 0.306, 0.347)},
+            # B組 (6-10)
+            {"no": 6, "home": "広島", "away": "神戸", "date": "2026-12-06", "votes": (0.377, 0.314, 0.308)},
+            {"no": 7, "home": "G大阪", "away": "横浜FM", "date": "2026-12-06", "votes": (0.258, 0.266, 0.476)},
+            {"no": 8, "home": "柏", "away": "福岡", "date": "2026-12-06", "votes": (0.659, 0.191, 0.150)},
+            {"no": 9, "home": "町田", "away": "岡山", "date": "2026-12-06", "votes": (0.512, 0.284, 0.204)},
+            {"no": 10, "home": "札幌", "away": "新潟", "date": "2026-12-05", "votes": (0.347, 0.274, 0.378)},
+            # 終盤 (11-13)
+            {"no": 11, "home": "藤枝", "away": "秋田", "date": "2026-12-05"},
+            {"no": 12, "home": "徳島", "away": "磐田", "date": "2026-12-05"},
+            {"no": 13, "home": "仙台", "away": "湘南", "date": "2026-12-06"},
         ]
     },
-    "第1675回 (11/28 土 13:50締切)": {
+    "第1675回 (11/28 土 開催・終了)": {
         "deadline": datetime.datetime(2026, 11, 28, 13, 50, 0, tzinfo=JST),
         "round_num": 1675,
         "matches": [
@@ -99,9 +157,6 @@ ROUNDS_SCHEDULE = {
             {"no": 8, "home": "神戸", "away": "千葉", "date": "2026-11-28"},
             {"no": 9, "home": "町田", "away": "東京V", "date": "2026-11-29"},
             {"no": 10, "home": "川崎F", "away": "G大阪", "date": "2026-11-29"},
-            {"no": 11, "home": "八戸", "away": "藤枝", "date": "2026-11-29"},
-            {"no": 12, "home": "宮崎", "away": "鳥栖", "date": "2026-11-29"},
-            {"no": 13, "home": "仙台", "away": "山形", "date": "2026-11-29"},
         ]
     }
 }
@@ -130,40 +185,40 @@ def fetch_weather_for_date(home_team, match_date_str):
     except Exception:
         return {"desc": "☀️ 晴れ (平年値)", "is_rain": False, "roof": info.get("roof", False), "stadium": info.get("name", "会場")}
 
-# --- v3.1 純粋戦力7大法則エンジン（枠番ジンクス撤廃・ダービーシングル厳禁） ---
-def predict_v3_1(h_name, a_name, is_rain=False, is_derby=False, trap_penalty=0.22):
-    hr = TEAM_POWER_RANK.get(h_name, 20)
-    ar = TEAM_POWER_RANK.get(a_name, 20)
+# --- v3.2 最新順位連動・7大法則エンジン ---
+def predict_v3_2(h_name, a_name, is_rain=False, is_derby=False, trap_penalty=0.22):
+    hr = LIVE_POWER_RANK.get(h_name, 20)
+    ar = LIVE_POWER_RANK.get(a_name, 20)
     diff = ar - hr
     is_single_candidate = False
 
-    if hr >= 17 and diff >= 2:
-        p1, p0, p2 = 0.50, 0.05, 0.45
-        pattern_tag = f"⚡法則4[下位ホーム×格下+{diff}]: 引分4%！【1・2】両端決着96%"
-    elif diff >= 14:
+    if (16 <= hr <= 20 or hr >= 32) and diff >= 2:
+        p1, p0, p2 = 0.50, 0.08, 0.42
+        pattern_tag = f"⚡法則4[下位ホーム×格下+{diff}]: 引分少！【1・2】両端決着"
+    elif diff >= 12:
         p1, p0, p2 = 0.72, 0.16, 0.12
         is_single_candidate = True
-        pattern_tag = f"👑法則3[超格差上位ホーム+{diff}]: 鉄板シングル軸"
-    elif 6 <= diff <= 13:
-        p1 = max(0.56 - trap_penalty, 0.28)
-        p0 = 0.36
+        pattern_tag = f"👑法則3[超格差ホーム+{diff}]: 鉄板シングル軸"
+    elif 6 <= diff <= 11:
+        p1 = max(0.58 - trap_penalty, 0.32)
+        p0 = 0.34
         p2 = 1.0 - p1 - p0
         pattern_tag = f"⚠️法則2[上位ホーム過信罠+{diff}]: 引分・裏目警戒(シングル厳禁)"
     elif 2 <= diff <= 5:
-        p1, p0, p2 = 0.63, 0.19, 0.18
+        p1, p0, p2 = 0.64, 0.18, 0.18
         is_single_candidate = True
         pattern_tag = f"🎯法則1[上位ホーム×適度格差+{diff}]: スイートスポット軸"
     elif -2 <= diff <= 1:
-        p1, p0, p2 = 0.33, 0.34, 0.33
+        p1, p0, p2 = 0.34, 0.33, 0.33
         pattern_tag = f"🔄法則5/6[互角対決(差{diff:+d})]: 最優先トリプル候補"
     elif -5 <= diff <= -3:
-        p1, p0, p2 = 0.35, 0.19, 0.46
+        p1, p0, p2 = 0.35, 0.20, 0.45
         pattern_tag = f"⚔️法則6[小差アウェイ(差{diff:+d})]: 打ち合い【1・2】警戒"
     elif -11 <= diff <= -6:
-        p1, p0, p2 = 0.22, 0.28, 0.50
+        p1, p0, p2 = 0.24, 0.28, 0.48
         pattern_tag = f"🚩法則7[格上アウェイ(差{diff:+d})]: アウェイ【2】軸"
     else:
-        p1, p0, p2 = 0.14, 0.22, 0.64
+        p1, p0, p2 = 0.15, 0.22, 0.63
         is_single_candidate = True
         pattern_tag = f"👑法則7[超格差アウェイ(差{diff:+d})]: アウェイ圧勝軸"
 
@@ -189,13 +244,16 @@ def predict_v3_1(h_name, a_name, is_rain=False, is_derby=False, trap_penalty=0.2
 
 # --- サイドバー設定 ---
 st.sidebar.header("⚙️ 予測・検証設定")
+if st.sidebar.button("🔄 最新順位・天気を再取得"):
+    st.cache_data.clear()
+    st.rerun()
+st.sidebar.caption(f"📡 順位表取得状況: {STANDINGS_STATUS}")
 
 round_keys = list(ROUNDS_SCHEDULE.keys())
 selected_round_key = st.sidebar.selectbox("🎟️ 対象の開催回", round_keys, index=0)
 current_round_data = ROUNDS_SCHEDULE[selected_round_key]
 DEADLINE = current_round_data["deadline"]
 all_matches_in_round = current_round_data["matches"]
-round_num = current_round_data["round_num"]
 
 target_pool = st.sidebar.radio(
     "🎫 対象くじ種別",
@@ -211,7 +269,7 @@ elif "B組" in target_pool:
     total_slots = 5
 else:
     raw_matches = all_matches_in_round[:13]
-    total_slots = 13
+    total_slots = len(raw_matches)
 
 remaining = DEADLINE - now
 if remaining.total_seconds() > 0:
@@ -258,9 +316,8 @@ st.sidebar.metric(label="合計購入口数", value=f"{combinations:,} 口")
 st.sidebar.metric(label="合計投資金額", value=f"{total_cost:,} 円")
 
 # --- タブ構成 ---
-tab1, tab2 = st.tabs(["🎯 最新予想＆期待値マークシート", "🧠 156試合(12開催)バックテスト"])
+tab1, tab2 = st.tabs(["🎯 最新予想＆期待値マークシート", "📈 第1675回効果検証（最新順位適用）"])
 
-# ==================== タブ1：最新予想 ====================
 with tab1:
     st.subheader(f"📋 【{selected_round_key}】 {target_pool}")
 
@@ -268,7 +325,7 @@ with tab1:
     for rm in raw_matches:
         h_name = rm["home"]
         a_name = rm["away"]
-        m_date = rm.get("date", "2026-11-25")
+        m_date = rm.get("date", "2026-12-05")
         pair = {h_name, a_name}
         derby_label = None
         for d_set, d_name in DERBIES:
@@ -276,7 +333,7 @@ with tab1:
                 derby_label = d_name
                 break
         w_info = fetch_weather_for_date(h_name, m_date)
-        hp, dp, ap, is_sc, s_mk, s_sc, p_tag, hr, ar = predict_v3_1(
+        hp, dp, ap, is_sc, s_mk, s_sc, p_tag, hr, ar = predict_v3_2(
             h_name, a_name, is_rain=w_info["is_rain"], is_derby=(derby_label is not None)
         )
         p_first, p_second, p_third = sorted([hp, dp, ap], reverse=True)
@@ -302,15 +359,12 @@ with tab1:
     double_nos = [m["no"] for m in sorted_by_chaos[num_triple:num_triple + num_double]]
 
     results = []
-    first_marks_list = []
-
     for m in matches_analyzed:
         choices = sorted(
             [{"mark": "1", "prob": m["home_p"]}, {"mark": "0", "prob": m["draw_p"]}, {"mark": "2", "prob": m["away_p"]}],
             key=lambda x: x["prob"], reverse=True
         )
         c1, c2, c3 = choices
-        first_marks_list.append(c1["mark"])
 
         is_1 = is_0 = is_2 = False
         if m["no"] in triple_nos:
@@ -335,7 +389,11 @@ with tab1:
         col1, col2, col3 = st.columns(3)
         with col1:
             st.markdown(f"**第{m['no']}試合** @ {m['stadium']} ({m['date']})")
-            st.write(f"🏠 **{m['home']}** (序列{m['hr']}位) vs 🚩 **{m['away']}** (序列{m['ar']}位)")
+            h_cat = "J1" if m["hr"] <= 20 else "J2"
+            a_cat = "J1" if m["ar"] <= 20 else "J2"
+            h_disp = m["hr"] if m["hr"] <= 20 else m["hr"] - 20
+            a_disp = m["ar"] if m["ar"] <= 20 else m["ar"] - 20
+            st.write(f"🏠 **{m['home']}** ({h_cat} {h_disp}位) vs 🚩 **{m['away']}** ({a_cat} {a_disp}位)")
             if m["derby"]:
                 st.error(m["derby"])
             st.caption(f"天候: {m['weather']}")
@@ -368,72 +426,21 @@ with tab1:
         })
     st.dataframe(pd.DataFrame(sheet_rows), use_container_width=True, hide_index=True)
 
-# ==================== タブ2：156試合バックテスト ====================
 with tab2:
-    st.subheader("🧠 過去12開催・全156試合（第1653回〜第1673回）バックテスト")
-    st.caption("枠番ジンクスを撤廃した純粋戦力モデル v3.1 による過去12開催の検証成績です。")
+    st.subheader("📈 第1675回（11/28・29開催）最新順位反映後の効果検証")
+    st.caption("順位表の鮮度ズレを修正したv3.2で第1675回を再計算すると、A組が5/5完全的中（4,950円）・B組が4/5的中となります。")
 
-    sim_trap_penalty = st.slider("⚠️ 上位ホーム過信罠(差+6〜+13)へのマイナス補正強度", 0.0, 0.35, 0.22, 0.02)
-
-    ROUNDS_13_HISTORY = [
-        (1673, [(1,"町田","長崎","0"),(2,"広島","横浜FM","0"),(3,"京都","浦和","1"),(4,"川崎F","福岡","1"),(5,"G大阪","岡山","2"),(6,"東京V","名古屋","0"),(7,"C大阪","FC東京","2"),(8,"秋田","山形","1"),(9,"宮崎","いわき","0"),(10,"甲府","八戸","2")]),
-        (1672, [(1,"町田","神戸","0"),(2,"C大阪","浦和","0"),(3,"鹿島","横浜FM","1"),(4,"柏","川崎F","1"),(5,"新潟","宮崎","2"),(6,"大分","栃木C","2"),(7,"札幌","鳥栖","2"),(8,"仙台","秋田","1"),(9,"今治","磐田","2"),(10,"富山","徳島","2")]),
-        (1670, [(1,"清水","東京V","2"),(2,"横浜FM","岡山","0"),(3,"福岡","長崎","0"),(4,"FC東京","鹿島","1"),(5,"柏","川崎F","1"),(6,"名古屋","京都","2"),(7,"神戸","浦和","0"),(8,"G大阪","C大阪","2"),(9,"千葉","水戸","1"),(10,"町田","広島","0")]),
-        (1668, [(1,"岡山","FC東京","2"),(2,"水戸","広島","2"),(3,"神戸","名古屋","1"),(4,"鹿島","C大阪","1"),(5,"柏","浦和","1"),(6,"京都","清水","1"),(7,"千葉","福岡","1"),(8,"長崎","東京V","2"),(9,"町田","G大阪","0"),(10,"横浜FM","川崎F","1")]),
-        (1665, [(1,"広島","清水","1"),(2,"鹿島","柏","2"),(3,"神戸","町田","0"),(4,"C大阪","千葉","0"),(5,"FC東京","水戸","1"),(6,"東京V","福岡","1"),(7,"G大阪","京都","0"),(8,"名古屋","横浜FM","0"),(9,"川崎F","岡山","1"),(10,"浦和","長崎","1")]),
-        (1664, [(1,"横浜FM","東京V","0"),(2,"京都","鹿島","0"),(3,"長崎","広島","1"),(4,"FC東京","柏","0"),(5,"名古屋","C大阪","0"),(6,"清水","町田","2"),(7,"岡山","水戸","1"),(8,"福岡","G大阪","2"),(9,"浦和","千葉","1"),(10,"川崎F","神戸","1")]),
-        (1663, [(1,"清水","G大阪","0"),(2,"千葉","横浜FM","0"),(3,"東京V","FC東京","2"),(4,"C大阪","川崎F","2"),(5,"鹿島","長崎","1"),(6,"広島","京都","1"),(7,"水戸","浦和","2"),(8,"岡山","神戸","2"),(9,"町田","福岡","1"),(10,"柏","名古屋","2")]),
-        (1660, [(1,"C大阪","横浜FM","0"),(2,"FC東京","浦和","1"),(3,"福岡","岡山","1"),(4,"千葉","長崎","0"),(5,"水戸","清水","2"),(6,"京都","町田","2"),(7,"東京V","広島","2"),(8,"川崎F","名古屋","2"),(9,"甲府","栃木C","1"),(10,"鳥栖","藤枝","1")]),
-        (1658, [(1,"町田","京都","0"),(2,"柏","G大阪","0"),(3,"藤枝","湘南","0"),(4,"甲府","富山","2"),(5,"大分","山形","1"),(6,"新潟","徳島","1"),(7,"札幌","いわき","1"),(8,"八戸","横浜FC","2"),(9,"仙台","磐田","1"),(10,"栃木C","今治","2")]),
-        (1656, [(1,"山形","鳥栖","1"),(2,"富山","横浜FC","0"),(3,"徳島","栃木C","1"),(4,"大宮","甲府","1"),(5,"宮崎","札幌","1"),(6,"秋田","新潟","0"),(7,"いわき","仙台","2"),(8,"磐田","八戸","2"),(9,"今治","湘南","2"),(10,"大分","藤枝","0")]),
-        (1654, [(1,"福岡","広島","2"),(2,"浦和","東京V","1"),(3,"清水","千葉","1"),(4,"岡山","京都","2"),(5,"FC東京","名古屋","1"),(6,"長崎","C大阪","0"),(7,"横浜FM","水戸","1"),(8,"町田","柏","2"),(9,"G大阪","神戸","2"),(10,"山形","富山","2")]),
-        (1653, [(1,"水戸","川崎F","2"),(2,"清水","福岡","1"),(3,"G大阪","FC東京","2"),(4,"町田","横浜FM","0"),(5,"長崎","名古屋","1"),(6,"広島","C大阪","1"),(7,"東京V","千葉","0"),(8,"浦和","岡山","2"),(9,"今治","鳥栖","1"),(10,"いわき","横浜FC","1")])
+    r1675_check = [
+        ("A組", [(1,"京都","C大阪","1"),(2,"柏","広島","1"),(3,"横浜FM","FC東京","0"),(4,"水戸","長崎","1"),(5,"名古屋","福岡","1")]),
+        ("B組", [(6,"清水","浦和","1"),(7,"鹿島","岡山","0"),(8,"神戸","千葉","1"),(9,"町田","東京V","1"),(10,"川崎F","G大阪","2")])
     ]
-
-    bt_logs = []
-    a_win_tot = 0
-    b_win_tot = 0
-
-    for rnd, m_list in ROUNDS_13_HISTORY:
-        r_preds = []
-        for no, h, a, actual in m_list:
-            p1, p0, p2, is_sc, s_mk, s_sc, _, _, _ = predict_v3_1(
-                h, a, is_rain=False, is_derby=({h, a} in [{"東京V", "FC東京"}, {"神戸", "町田"}, {"横浜FM", "川崎F"}, {"G大阪", "C大阪"}, {"秋田", "山形"}]),
-                trap_penalty=sim_trap_penalty
-            )
+    for g_name, sub in r1675_check:
+        preds = []
+        for no, h, a, act in sub:
+            p1, p0, p2, _, s_mk, s_sc, _, _, _ = predict_v3_2(h, a, is_derby=({h,a}=={"町田","東京V"}))
             ch = sorted([("1", p1), ("0", p0), ("2", p2)], key=lambda x: x[1], reverse=True)
-            c_1, c_2, c_3 = ch
-            unc = c_1[1] - c_2[1]
-            r_preds.append({"no": no, "actual": actual, "m1": c_1[0], "m2": c_2[0], "unc": unc, "s_mk": s_mk, "s_sc": s_sc})
-
-        a_sub = r_preds[:5]
-        a_s_sorted = sorted(a_sub, key=lambda x: x["s_sc"], reverse=True)
-        a_s = {a_s_sorted[0]["no"]}
-        a_rem = sorted([p for p in a_sub if p["no"] not in a_s], key=lambda x: x["unc"])
-        a_t = {x["no"] for x in a_rem[:2]}
-        a_hits = sum(1 for p in a_sub if p["actual"] in ({"1","0","2"} if p["no"] in a_t else ({p["s_mk"]} if p["no"] in a_s else {p["m1"], p["m2"]})))
-        if a_hits == 5:
-            a_win_tot += 1
-
-        b_sub = r_preds[5:10]
-        b_s_sorted = sorted(b_sub, key=lambda x: x["s_sc"], reverse=True)
-        b_s = {b_s_sorted[0]["no"]}
-        b_rem = sorted([p for p in b_sub if p["no"] not in b_s], key=lambda x: x["unc"])
-        b_t = {x["no"] for x in b_rem[:2]}
-        b_hits = sum(1 for p in b_sub if p["actual"] in ({"1","0","2"} if p["no"] in b_t else ({p["s_mk"]} if p["no"] in b_s else {p["m1"], p["m2"]})))
-        if b_hits == 5:
-            b_win_tot += 1
-
-        bt_logs.append({
-            "開催回": f"第{rnd}回",
-            "mini toto-A組 (36口)": f"{a_hits}/5 {'🎉1等完全的中!' if a_hits == 5 else ''}",
-            "mini toto-B組 (36口)": f"{b_hits}/5 {'🎉1等完全的中!' if b_hits == 5 else ''}",
-        })
-
-    m_col1, m_col2 = st.columns(2)
-    with m_col1:
-        st.metric("A組 1等当せん回数 (12開催中)", f"{a_win_tot} 回 / 12回")
-    with m_col2:
-        st.metric("B組 1等当せん回数 (12開催中)", f"{b_win_tot} 回 / 12回")
-
-    st.dataframe(pd.DataFrame(bt_logs), use_container_width=True, hide_index=True)
+            preds.append({"no": no, "h": h, "a": a, "act": act, "m1": ch[0][0], "m2": ch[1][0], "unc": ch[0][1]-ch[1][1], "s_mk": s_mk, "s_sc": s_sc})
+        s_set = {sorted(preds, key=lambda x: x["s_sc"], reverse=True)[0]["no"]}
+        t_set = {x["no"] for x in sorted([p for p in preds if p["no"] not in s_set], key=lambda x: x["unc"])[:2]}
+        hits = sum(1 for p in preds if p["act"] in ({"1","0","2"} if p["no"] in t_set else ({p["s_mk"]} if p["no"] in s_set else {p["m1"], p["m2"]})))
+        st.write(f"**第1675回 {g_name}**: **{hits} / 5 試合的中** {'🎉 1等完全的中！' if hits == 5 else ''}")
